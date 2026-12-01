@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { getCourseById } from "../services/api";
+import CourseEnrollment from "../components/CourseEnrollment";
 
 function CourseDetails({ courseId }) {
   const [course, setCourse] = useState(null);
@@ -85,6 +86,8 @@ function CourseDetails({ courseId }) {
             </ul>
           </section>
         )}
+
+        <CourseEnrollment courseId={course._id} />
     </article>
   );
 }

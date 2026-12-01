@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback , useEffect, useState } from "react";
 import AuthContext from "./AuthContext";
 import { loginUser, getMyProfile } from "../services/api";
 
@@ -89,14 +89,25 @@ function AuthProvider({ children }) {
     setRestoreError("");
   }
 
-  function expireSession() {
-    sessionStorage.removeItem(TOKEN_KEY);
-    setSession(null);
-    setRestoreError("");
-    setSessionMessage(
-      "Votre session a expiré. Veuillez vous reconnecter."
-    );
-  }
+  // function expireSession() {
+  //   sessionStorage.removeItem(TOKEN_KEY);
+  //   setSession(null);
+  //   setRestoreError("");
+  //   setSessionMessage(
+  //     "Votre session a expiré. Veuillez vous reconnecter."
+  //   );
+  // }
+
+
+  const expireSession = useCallback(function () {
+  sessionStorage.removeItem(TOKEN_KEY);
+  setSession(null);
+  setRestoreError("");
+
+  setSessionMessage(
+    "Votre session a expiré. Veuillez vous reconnecter."
+  );
+}, []);
 
   let user = null;
   let token = null;

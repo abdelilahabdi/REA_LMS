@@ -100,25 +100,64 @@ export async function getCourses(params = {} , signal) {
 
   
 
-export async function getMyEnrollments(token) {
+export async function getMyEnrollments(token, signal) {
   try {
-  const response = await axios.get(API_URL + "/enrollments/me", {
-    headers: {
-      Authorization: "Bearer " + token,
-    },
-  });
+    const response = await axios.get(
+      API_URL + "/enrollments/me",
+      {
+        headers: {
+          Authorization: "Bearer " + token,
+        },
+        signal: signal,
+        timeout: 15000,
+      }
+    );
 
-  
-  const result = response.data ;
-  
+    const enrollments = response.data;
 
-  if (!Array.isArray(result)) {
-    throw new Error("Le serveur a renvoyé une liste d'inscriptions invalide.");
+    if (!Array.isArray(enrollments)) {
+      throw new Error(
+        "Le serveur a renvoyé une liste d'inscriptions invalide."
+      );
     }
-    return result;
 
-} catch (error) {
-    throw prepareApiError(error, "Impossible de charger vos inscriptions.");
+    return enrollments;
+  } catch (error) {
+    throw prepareApiError(
+      error,
+      "Impossible de charger vos inscriptions."
+    );
+  }
+}
+
+export async function enrollInCourse(token, courseId, signal) {
+  try {
+    const response = await axios.post(
+      API_URL + "/courses/" + encodeURIComponent(courseId) + "/enroll",
+      {},
+      {
+        headers: {
+          Authorization: "Bearer " + token,
+        },
+        signal: signal,
+        timeout: 15000,
+      }
+    );
+
+    const result = response.data;
+
+    if (!result || !result.enrollment || !result.enrollment._id) {
+      throw new Error(
+        "Réponse invalide. Vérifiez votre inscription avant de réessayer."
+      );
+    }
+
+    return result.enrollment;
+  } catch (error) {
+    throw prepareApiError(
+      error,
+      "Impossible de vous inscrire à ce cours."
+    );
   }
 }
 
@@ -272,3 +311,6 @@ export async function  getCourseById(courseId , signal) {
 
   }
 }
+
+
+
