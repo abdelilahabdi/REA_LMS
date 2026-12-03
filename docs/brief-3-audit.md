@@ -28,3 +28,18 @@
 - Une inscription réussie apparaît dans Mes cours.
 - Après un changement de compte, les données du premier learner disparaissent.
 - Une mutation refusée restaure la valeur précédente.
+
+
+## Audit — Mes cours
+
+- Dans LearnerLayout, useEffect appelle getMyEnrollments pour afficher
+  les inscriptions sur le dashboard.
+- Dans CourseEnrollment, on appelle aussi getMyEnrollments pour savoir
+  si l'apprenant est déjà inscrit au cours.
+- Les deux composants lisent les inscriptions du même utilisateur.
+  Chacun conserve son propre résultat.
+- Migration prévue : partager ces données avec TanStack Query,
+  avec une clé de cache propre à chaque utilisateur.
+- Vérification : après une inscription, le cours doit apparaître dans
+  le dashboard. Après un changement de compte, les inscriptions de
+  l'ancien utilisateur ne doivent plus être visibles.
