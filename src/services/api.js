@@ -1,5 +1,5 @@
 import axios from "axios" ;
-
+import httpClient from "./httpClient";
 
 const API_URL = "http://localhost:3000/api";
 
@@ -102,14 +102,11 @@ export async function getCourses(params = {} , signal) {
 
 export async function getMyEnrollments(token, signal) {
   try {
-    const response = await axios.get(
-      API_URL + "/enrollments/me",
+    const response = await httpClient.get( "/enrollments/me",
       {
-        headers: {
-          Authorization: "Bearer " + token,
-        },
+        authToken: token,
         signal: signal,
-        timeout: 15000,
+        
       }
     );
 
