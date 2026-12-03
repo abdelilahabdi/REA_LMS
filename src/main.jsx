@@ -5,12 +5,17 @@ import "./index.css";
 import App from "./App.jsx";
 import AuthProvider from "./context/AuthProvider";
 
+import { Provider } from "react-redux";
+import store from "./store/store";
+
 createRoot(document.getElementById("root")).render(
   <StrictMode>
-    <BrowserRouter>
-      <AuthProvider>
-        <App />
-      </AuthProvider>
-    </BrowserRouter>
+    <Provider store={store}>
+      <BrowserRouter>
+        <AuthProvider>
+          <App />
+        </AuthProvider>
+      </BrowserRouter>
+    </Provider>
   </StrictMode>
 );
