@@ -1,132 +1,114 @@
-const API_URL = "http://localhost:3000/api";
+import httpClient from "./httpClient";
 
 export async function loginUser(email, password) {
-    const response = await fetch(API_URL + "/auth/login", {
-        method: "POST",
-        headers: {
-            "Content-Type" : "application/json",
-        },
+  const response = await httpClient.post("/auth/login", {
+    email: email,
+    password: password,
+  });
 
-        body: JSON.stringify({
-            email: email,
-            password: password,
-        }),
-    });
+  const result = response.data;
 
-    const result = await response.json();
-
-    if(!response.ok) {
-        const error = new Error(result.message || "Connexion impossible");
-        error.status = response.status;
-        throw error;
-    }
-    return result.data;
-
-
-    
-}
-
-export async function getMyProfile (token) {
-    const response = await fetch (API_URL + "/auth/me" , {
-        headers: {
-            Authorization : "Bearer " + token,
-        },
-    });
-
-    const result = await response.json();
-
-    if (!response.ok) {
-        const error = new Error(
-            result.message || "Impossible de charger le profil"
-        );
-        error.status = response.status;
-        throw error ;
-    }
-    return result.data ;
-}
-
-
-export async function getCourses() {
-  const response = await fetch(API_URL + "/courses");
-  const result = await response.json();
-
-  if (!response.ok) {
-    const error = new Error(
-      result.message || "Impossible de charger les cours."
-    );
-
-    error.status = response.status;
-    throw error;
+  if (!result || !result.data || !result.data.token) {
+    throw new Error("Réponse de connexion invalide.");
   }
 
-  if (!Array.isArray(result.data)) {
+  return result.data;
+}
+
+export async function getMyProfile(token, signal) {
+  const response = await httpClient.get("/auth/me", {
+    authToken: token,
+    signal: signal,
+  });
+
+  const result = response.data;
+
+  if (!result || !result.data || !result.data.id || !result.data.role) {
+    throw new Error("Réponse du profil invalide.");
+  }
+
+  return result.data;
+}
+
+export async function getCourses(params = {}, signal) {
+  const response = await httpClient.get("/courses", {
+    params: params,
+    signal: signal,
+  });
+
+  const result = response.data;
+
+  if (!result || !Array.isArray(result.data)) {
     throw new Error("Le serveur a renvoyé une liste de cours invalide.");
   }
 
   return result.data;
 }
 
-export async function getMyEnrollments(token) {
-  const response = await fetch(API_URL + "/enrollments/me", {
-    headers: {
-      Authorization: "Bearer " + token,
-    },
-  });
+export async function getCourseById(courseId, signal) {
+  const response = await httpClient.get(
+    "/courses/" + encodeURIComponent(courseId),
+    { signal: signal }
+  );
 
-  
-  const result = await response.json().catch(function () {
-    return null;
-  });
+  const result = response.data;
 
-  if (!response.ok) {
-    const message =
-      result && result.message
-        ? result.message
-        : "Impossible de charger vos inscriptions.";
-
-    const error = new Error(message);
-    error.status = response.status;
-
-    throw error;
-  }
-
-  if (!Array.isArray(result)) {
-    throw new Error("Le serveur a renvoyé une liste invalide.");
-  }
-
-  return result;
-}
-
-export async function getUsers(token) {
-  const response = await fetch(API_URL + "/users", {
-    headers: {
-      Authorization: "Bearer " + token,
-    },
-  });
-
-  const result = await response.json().catch(function () {
-    return null;
-  });
-
-  if (!response.ok) {
-    const message =
-      result && result.message
-        ? result.message
-        : "Impossible de charger les utilisateurs.";
-
-    const error = new Error(message);
-    error.status = response.status;
-
-    throw error;
-  }
-
-  if (!result || !Array.isArray(result.data)) {
-    throw new Error("Le serveur a renvoyé une liste invalide.");
+  if (!result || !result.data || !result.data._id) {
+    throw new Error("Les détails du cours sont invalides.");
   }
 
   return result.data;
 }
 
+export async function getMyEnrollments(token, signal) {
+  const response = await httpClient.get("/enrollments/me", {
+    authToken: token,
+    signal: signal,
+  });
+
+  const enrollments = response.data;
+
+  if (!Array.isArray(enrollments)) {
+    throw new Error("Le serveur a renvoyé une liste d'inscriptions invalide.");
+  }
+
+  return enrollments;
+}
+
+export async function enrollInCourse(token, courseId, signal) {
+  const response = await httpClient.post(
+    "/courses/" + encodeURIComponent(courseId) + "/enroll",
+    {},
+    {
+      authToken: token,
+      signal: signal,
+    }
+  );
+
+  const result = response.data;
+
+  if (!result || !result.enrollment || !result.enrollment._id) {
+    throw new Error(
+      "Réponse invalide. Vérifiez votre inscription avant de réessayer."
+    );
+  }
+
+  return result.enrollment;
+}
+
+export async function getUsers(token) {
+  const response = await httpClient.get("/users", {
+    authToken: token,
+  });
+
+  const result = response.data;
+
+  if (!result || !Array.isArray(result.data)) {
+    throw new Error("Le serveur a renvoyé une liste d'utilisateurs invalide.");
+  }
+
+  return result.data;
+}
 
 export async function saveUser(token, userId, values) {
   let path = "/users";
@@ -137,29 +119,14 @@ export async function saveUser(token, userId, values) {
     method = "PUT";
   }
 
-  const response = await fetch(API_URL + path, {
+  const response = await httpClient.request({
+    url: path,
     method: method,
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: "Bearer " + token,
-    },
-    body: JSON.stringify(values),
+    authToken: token,
+    data: values,
   });
 
-  const result = await response.json().catch(function () {
-    return null;
-  });
-
-  if (!response.ok) {
-    const error = new Error(
-      result && result.message
-        ? result.message
-        : "Impossible d'enregistrer cet utilisateur."
-    );
-
-    error.status = response.status;
-    throw error;
-  }
+  const result = response.data;
 
   if (!result || !result.data || !result.data._id) {
     throw new Error("Réponse du serveur invalide. Rechargez la liste.");
@@ -168,40 +135,15 @@ export async function saveUser(token, userId, values) {
   return result.data;
 }
 
-
-
 async function adminCourseRequest(token, path, method, values) {
-  const options = {
+  const response = await httpClient.request({
+    url: "/admin/courses" + path,
     method: method,
-    headers: {
-      Authorization: "Bearer " + token,
-    },
-  };
-
-  if (values !== undefined) {
-    options.headers["Content-Type"] = "application/json";
-    options.body = JSON.stringify(values);
-  }
-
-  const response = await fetch(
-    API_URL + "/admin/courses" + path,
-    options
-  );
-
-  const result = await response.json().catch(function () {
-    return null;
+    authToken: token,
+    data: values,
   });
 
-  if (!response.ok) {
-    const error = new Error(
-      result && result.message
-        ? result.message
-        : "Impossible de traiter la demande."
-    );
-
-    error.status = response.status;
-    throw error;
-  }
+  const result = response.data;
 
   if (!result || result.data === undefined) {
     throw new Error("Réponse du serveur invalide. Rechargez la liste.");
@@ -221,8 +163,13 @@ export async function getAdminCourses(token) {
 }
 
 export async function saveCourse(token, courseId, values) {
-  const path = courseId ? "/" + courseId : "";
-  const method = courseId ? "PUT" : "POST";
+  let path = "";
+  let method = "POST";
+
+  if (courseId) {
+    path = "/" + courseId;
+    method = "PUT";
+  }
 
   const course = await adminCourseRequest(token, path, method, values);
 
