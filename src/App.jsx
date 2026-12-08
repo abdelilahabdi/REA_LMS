@@ -1,8 +1,16 @@
 import { useNavigate } from "react-router-dom";
 import AppRouter from "./routes/AppRouter";
 import useAuth from "./hooks/useAuth";
+import { useState } from "react";
+import CountDisplay from "./components/CountDisplay";
 
 function App() {
+  const [count , setCount] = useState(0) ;
+  function handleClick () {
+    setCount (count+1) ;
+  }
+
+  
   const { isLoading, restoreError, logout } = useAuth();
   const navigate = useNavigate();
 
@@ -14,6 +22,7 @@ function App() {
     logout();
     navigate("/login", { replace: true });
   }
+  
 
   if (isLoading) {
     return (
@@ -39,7 +48,25 @@ function App() {
     );
   }
 
-  return <AppRouter />;
+
+
+
+
+
+  return (
+  <>
+    <button type="button" onClick={handleClick}>
+      Ajouter 1
+      </button>
+    <CountDisplay count={count}/>
+
+     <AppRouter />;
+  </>
+);
+
+  
 }
+
+
 
 export default App;

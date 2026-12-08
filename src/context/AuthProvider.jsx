@@ -2,6 +2,9 @@ import { useCallback , useEffect, useState } from "react";
 import AuthContext from "./AuthContext";
 import { loginUser, getMyProfile } from "../services/api";
 
+import { useDispatch, useSelector } from "react-redux";
+import { sessionOpened, sessionClosed } from "../store/authSlice";
+
 const TOKEN_KEY = "edulearn_token";
 
 function AuthProvider({ children }) {
@@ -9,7 +12,7 @@ function AuthProvider({ children }) {
     return sessionStorage.getItem(TOKEN_KEY);
   });
 
-  const [session, setSession] = useState(null);
+  //const [session, setSession] = useState(null);
   const [isLoading, setIsLoading] = useState(Boolean(initialToken));
   const [sessionMessage, setSessionMessage] = useState("");
   const [restoreError, setRestoreError] = useState("");

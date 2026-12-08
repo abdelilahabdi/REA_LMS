@@ -19,7 +19,7 @@ function LearnerLayout({ token, onSessionExpired }) {
         );
 
         if (!controller.signal.aborted) {
-          setEnrollments(result);
+          setEnrollments(result); //
         }
       } catch (error) {
         if (controller.signal.aborted) {

@@ -8,6 +8,8 @@ const store = configureStore({
     ui: uiReducer,
     auth: authReducer,
   },
+
+  //stack frames
 });
 
 export default store;
