@@ -165,6 +165,7 @@ function LearnerEnrollment({
       return (
         <div>
           <p role="status">Vous êtes inscrit à ce cours.</p>
+          <Link className="primary" to={"/learn/" + courseId}>Continuer la formation</Link>
           <Link to="/dashboard">Voir mes cours</Link>
         </div>
       );

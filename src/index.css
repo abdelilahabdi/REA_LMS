@@ -270,3 +270,167 @@ textarea:focus-visible {
   border-radius: 8px;
   overflow-wrap: anywhere;
 }
+body {
+  line-height: 1.5;
+  color: #162e43;
+  background: #f2f6f9;
+}
+
+a {
+  color: #075399;
+  text-underline-offset: 3px;
+}
+
+button, .primary, input, select, textarea {
+  border-radius: 7px;
+  border: 1px solid #b5c6d4;
+}
+
+button, .primary {
+  display: inline-block;
+  background: #fff;
+  padding: 9px 14px;
+  margin: 4px 8px 4px 0;
+  color: #154b78;
+  text-decoration: none;
+}
+
+.primary, button[type="submit"], button:hover:not(:disabled) {
+  background: #13579a;
+  color: white;
+  border-color: #13579a;
+}
+
+button:disabled {
+  cursor: not-allowed;
+  opacity: .62;
+}
+
+nav, .toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.toolbar {
+  margin-top: 12px;
+}
+
+.toolbar select {
+  margin-left: 12px;
+}
+
+.catalog-card, .resource {
+  background: #fff;
+}
+
+.catalog-card h3, .player h3, .resource h4 {
+  margin-top: 0;
+}
+
+progress {
+  display: block;
+  width: min(100%, 460px);
+  accent-color: #0b7668;
+  height: 16px;
+  margin-bottom: 12px;
+}
+
+.player {
+  display: grid;
+  grid-template-columns: minmax(210px, 30%) minmax(0, 1fr);
+  align-items: start;
+  gap: 22px;
+  margin-top: 24px;
+}
+
+.player section {
+  margin: 0;
+}
+
+.syllabus {
+  display: grid;
+  grid-template-columns: 100%;
+  gap: 8px;
+}
+
+.syllabus > * {
+  background: white;
+  padding: 16px;
+  text-decoration: none;
+  border: 1px solid #dae4ee;
+  border-radius: 10px;
+  overflow-wrap: anywhere;
+}
+
+.syllabus .active {
+  background: #e3effc;
+  border-color: #13579a;
+}
+
+.syllabus [aria-disabled] {
+  color: #556573;
+  background: transparent;
+}
+
+.syllabus small {
+  display: block;
+  margin-top: 6px;
+}
+
+.resource {
+  padding-block: 18px;
+  border-top: 1px solid #dae4ee;
+  overflow-wrap: anywhere;
+}
+
+.resource a, video {
+  display: block;
+  margin-bottom: 12px;
+  max-width: 100%;
+}
+
+.article-text {
+  white-space: pre-wrap;
+}
+
+summary {
+  cursor: pointer;
+  color: #075399;
+  padding-block: 8px;
+}
+
+fieldset label > input, fieldset label > select {
+  display: block;
+}
+
+.table-scroll {
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+th, td {
+  text-align: left;
+  padding: 12px;
+  border-bottom: 1px solid #dae4ee;
+}
+
+@media (max-width: 700px) {
+  .player {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  section {
+    padding: 14px;
+  }
+
+  .resource button {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+}

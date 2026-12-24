@@ -9,7 +9,14 @@ import CourseManagement from "../components/CourseManagement";
 import useAuth from "../hooks/useAuth";
 import CatalogPage from "../pages/CatalogPage";
 import CourseDetailPage from "../pages/CourseDetailPage";
+import CoursePlayerPage from "../pages/CoursePlayerPage";
+import TrainerCoursesPage from "../pages/TrainerCoursesPage";
+import CourseBuilderPage from "../pages/CourseBuilderPage";
+import TrainerLearnersPage from "../pages/TrainerLearnersPage";
+import useCourseData from "../hooks/useCourseData";
+
 function HomePage() {
+  const { courses, isLoading, error, reload } = useCourseData("", "", "", "popularity");
   const { isAuthenticated } = useAuth();
 
   let linkText = "Se connecter";
@@ -26,6 +33,18 @@ function HomePage() {
         <Link to="/courses">Explorer le catalogue</Link>
       </p>
       <Link to="/login">{linkText}</Link>
+      <section>
+        <h2>Cours à la une</h2>
+        {isLoading && <p role="status">Chargement…</p>}
+        {error && <p role="alert">{error} <button onClick={reload}>Réessayer</button></p>}
+        {!isLoading && !error && courses.length === 0 && <p>Aucun cours publié.</p>}
+        {courses.slice(0, 3).map(course => (
+          <article key={course._id} className="catalog-card">
+            <h3><Link to={"/courses/" + course._id}>{course.title}</Link></h3>
+            <p>{course.description}</p>
+          </article>
+        ))}
+      </section>
     </main>
   );
 }
@@ -111,6 +130,8 @@ function AppRouter() {
           </Route>
 
           <Route element={<ProtectedRoute allowedRoles={["learner"]} />}>
+            <Route path="/learn/:courseId" element={<CoursePlayerPage />} />
+            <Route path="/learn/:courseId/modules/:moduleId" element={<CoursePlayerPage />} />
             <Route
               path="/dashboard"
               element={<LearnerDashboardPage />}
@@ -118,15 +139,9 @@ function AppRouter() {
           </Route>
 
           <Route element={<ProtectedRoute allowedRoles={["trainer"]} />}>
-            <Route
-              path="/trainer/courses"
-              element={
-                <section>
-                  <h2>Espace Formateur</h2>
-                  <p>La gestion de vos cours sera ajoutée prochainement.</p>
-                </section>
-              }
-            />
+            <Route path="/trainer/courses" element={<TrainerCoursesPage />} />
+            <Route path="/trainer/courses/:courseId/builder" element={<CourseBuilderPage />} />
+            <Route path="/trainer/courses/:courseId/learners" element={<TrainerLearnersPage />} />
           </Route>
         </Route>
       </Route>

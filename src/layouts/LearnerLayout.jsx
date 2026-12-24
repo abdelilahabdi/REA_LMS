@@ -115,6 +115,11 @@ function LearnerLayout({ token, onSessionExpired }) {
 
                 {!hasProgress && <p>Progression indisponible.</p>}
 
+                {enrollment.status !== "cancelled" && (
+                  <Link className="primary" to={"/learn/" + course._id}>
+                    {enrollment.status === "completed" ? "Revoir la formation" : "Continuer la formation"}
+                  </Link>
+                )}
                 <Link to={"/courses/" + course._id}>
                   Voir la fiche du cours
                 </Link>
