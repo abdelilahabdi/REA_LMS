@@ -1,122 +1,79 @@
-# React + Vite
+# EduLearn LMS · Sprint 3, Brief 2
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Application React 19, Vite et React Router 6. Le catalogue est public. Chaque compte retrouve son espace après connexion.
 
-Currently, two official plugins are available:
+## Démarrage local
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+Utiliser le backend **fondations_API_LMS** avec les routes `player`, `builder` et le téléchargement protégé de cette livraison. Node 25 et MongoDB 7 ont servi à la vérification locale.
 
-## React Compiler
+Dans le dossier du backend, configurer le fichier local `.env` avec `MONGO_URI`, `JWT_SECRET`, `JWT_EXPIRES_IN` et `PORT`. La base de développement locale est `mongodb://127.0.0.1:27018/lms_frontend_dev` et le port HTTP est 3000. Démarrer Docker Desktop puis exécuter dans ce dossier :
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+```sh
+npm ci
+docker compose up -d mongo
+npm start
+```
 
-## Expanding the ESLint configuration
+Le compte formateur de démonstration est `trainer.demo@lms.local`. Les deux autres rôles utilisent `learner.demo@lms.local` et `admin.demo@lms.local`. Les mots de passe sont propres à la base. Réserver `npm run seed` à une base de démonstration neuve, car il réinitialise les cours de démo et les mots de passe.
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+Dans le dépôt frontend, copier `.env.example` vers `.env` si nécessaire, puis exécuter :
 
-
-
-
-
-# EduLearn LMS — Frontend React
-
-Interface React connectée à une API Express/MongoDB.
-
-Ce projet couvre l'authentification, les espaces par rôle, la gestion
-des apprenants, le catalogue administrateur et les inscriptions
-du compte connecté.
-
-## Technologies et contraintes
-
-- React avec Vite, JavaScript/JSX et CSS natif.
-- useState uniquement.
-- Navigation conditionnelle sur une seule URL.
-- Aucun React Router, Context, Redux, Axios ou useEffect.
-- Requêtes fetch déclenchées par des événements utilisateur.
-- JWT conservé uniquement dans la mémoire de App.
-
-## Installation du frontend
-
-Prérequis : Node.js et npm compatibles avec la version de Vite du projet.
-
-```bash
+```sh
 npm ci
 npm run dev -- --port 5173 --strictPort
 ```
 
-Ouvrir http://localhost:5173.
+Ouvrir http://localhost:5173. Vite relaie `/api` vers le serveur local. Pour un déploiement, configurer un proxy équivalent ou une origine autorisée dans `VITE_API_URL`. Servir `index.html` pour les URL de navigation React, y compris après actualisation.
 
-```bash
-npm run build
-npm run preview
-```
+## Navigation et contrôle des accès
 
-Le backend doit fonctionner séparément sur http://localhost:3000.
+| Adresse | Accès | Résultat |
+| --- | --- | --- |
+| `/`, `/courses`, `/courses/:courseId` | Public | Sélection populaire, catalogue filtrable, programme public et inscription |
+| `/login` | Visiteur | Retour à l’URL demandée ou à l’espace du rôle |
+| `/dashboard` | Learner | Inscriptions et progression |
+| `/learn/:courseId` | Inscrit | Reprise au premier module ouvert ou relecture du cours |
+| `/learn/:courseId/modules/:moduleId` | Inscrit | Module choisi, ressources et validation |
+| `/trainer/courses` | Trainer | Filtrage, création, modification, publication et archivage |
+| `/trainer/courses/:courseId/builder` | Propriétaire | Modules, ordre, articles, liens, vidéos et fichiers |
+| `/trainer/courses/:courseId/learners` | Propriétaire | Date d’inscription et progression des participants |
+| `/admin`, `/admin/users`, `/admin/courses` | Admin | Administration existante |
+| `/unauthorized`, autre URL | Public | Accès refusé (403) ou page introuvable (404) |
 
-## Configuration de l'API
+`AppRouter` imbrique les layouts avec `Outlet`. `ProtectedRoute` contrôle la session et le rôle. Le backend vérifie à nouveau chaque accès privé. La navigation vers un module verrouillé affiche une explication et permet de reprendre le cours au bon endroit.
 
-La base URL est actuellement définie dans src/services/api.js :
+## État et requêtes
 
-```javascript
-const API_URL = "http://localhost:3000/api";
-```
+- `AuthProvider` expose via `AuthContext` et `useAuth` le profil, le token, les états de restauration et les actions de session. Le token reste dans `sessionStorage`. Après F5, le profil est vérifié avant de rendre les routes. Un 401 de session entraîne la suppression du token.
+- `src/services/api.js` utilise `fetch`. Les appels authentifiés envoient `Authorization: Bearer <token>`. Le navigateur produit l’en-tête multipart et sa frontière pour `FormData`.
+- `useCourseData` suit les filtres de l’URL. `useFetch` charge les vues du lecteur et du studio. Les effets annulent les requêtes obsolètes avec `AbortController`. `useAction` bloque les envois concurrents du même formulaire et permet de recharger la vue après confirmation.
+- Le serveur fournit les états `accessible`, `in_progress`, `completed`, `locked`. Après chaque consultation ou fin de module, le lecteur recharge le programme et le pourcentage. Le calcul utilise les ressources consultées et modules terminés rapportés au total publié.
 
-Adapter cette valeur si le backend change d'adresse.
+## Contrat pédagogique
 
-Dans le backend, CORS doit autoriser l'origine exacte du frontend,
-par exemple http://localhost:5173. Le middleware CORS doit être
-placé avant les routes.
+Les chemins ci-dessous commencent par `/api`. Les réponses JSON de succès enveloppent généralement le résultat dans `data`.
 
-## Démarrage du backend local
+| Méthode | Chemin | Données et règles |
+| --- | --- | --- |
+| GET | /courses | Filtres category, level, keyword et sortBy (createdAt, publishedAt, popularity). Popularité calculée sur les inscriptions actives et terminées. |
+| GET | /courses/:id | Formateur, prérequis, objectifs, modules publiés ordonnés, titres des ressources. Le contenu privé reste sur les routes protégées. |
+| POST | /courses/:id/enroll | 201 et enrollment, 409 en cas de doublon |
+| GET | /enrollments/me | Tableau direct avec course, status et progress |
+| GET | /courses/:id/player | course, modules, état par module, indicateurs de consultation et progress.percentage |
+| GET | /modules/:id/resources | Contenus autorisés du module, 403 si verrouillé |
+| GET | /modules/:id/resources/:resourceId/file | Fichier réservé au propriétaire et aux apprenants autorisés |
+| POST | /modules/:resourceId/consult | Consultation enregistrée ou déjà existante |
+| POST | /modules/:moduleId/complete | Validation après les ressources et les éventuels prérequis du serveur |
+| GET | /trainer/courses?status=draft | Cours du formateur, filtre facultatif draft, published ou archived |
+| POST, PUT | /courses, /courses/:id | title, description, category, level, estimatedDuration, objectives, prerequisites |
+| PATCH, DELETE | /courses/:id/:status, /courses/:id | Changement de statut, suppression d’un cours vide |
+| GET | /courses/:id/builder | Cours du formateur et programme complet, brouillons inclus |
+| POST, PUT | /courses/:id/modules, /courses/modules/:moduleId | title, description, estimatedDuration, order positif unique et status. Utiliser une position libre pour déplacer un module. |
+| POST | /modules/:id/resources | title, order, type et text pour un article ou url HTTP(S) pour une vidéo ou un lien |
+| POST | /modules/:id/resources/upload | FormData avec file, title et order. PDF, JPEG ou PNG de 5 Mo maximum. Réponse 201. |
+| GET | /trainer/courses/:id/learners | Inscriptions avec learner, createdAt et progress |
 
-Depuis le dépôt backend :
-
-```bash
-npm ci
-docker compose up -d mongo
-npm run dev
-```
-
-Docker Desktop doit être démarré.
-
-Configurer le fichier .env local du backend à partir de son exemple :
-
-- PORT : 3000
-- MONGO_URI : adresse de la base MongoDB locale sur le port 27018
-- JWT_SECRET : secret généré localement
-- JWT_EXPIRES_IN : 1h
-- SEED_DEMO_PASSWORD : mot de passe local d'au moins 8 caractères
-
-Ne jamais commiter .env, un mot de passe ou un token.
-
-Pour initialiser une base de démonstration dédiée :
-
-```bash
-npm run seed
-```
-
-Attention : le seed réinitialise les cours de démonstration et leurs
-données associées, et met à jour les mots de passe des comptes de démo.
-Ne pas le relancer sur une base contenant du travail à conserver.
-
-Comptes de démonstration :
-
-- admin.demo@lms.local
-- learner.demo@lms.local
-- trainer.demo@lms.local
-
-Le mot de passe est la valeur locale de SEED_DEMO_PASSWORD.
-
-## Fonctionnalités
-
-### Authentification
-
-- Formulaire contrôlé avec validation, chargement et messages d'erreur.
-- Connexion réelle, puis récupération du profil.
-- Session en mémoire dans App.
-- Déconnexion locale et réinitialisation de la navigation.
-- Après actualisation de la page, une nouvelle connexion est nécessaire.
+Voir [le plan de tests](TESTS.md) pour les résultats et [le backlog](docs/brief-2-jira.csv) pour les critères d’acceptation.
 
 ### Administration des utilisateurs
 
@@ -138,14 +95,7 @@ Le mot de passe est la valeur locale de SEED_DEMO_PASSWORD.
 - Publication, retour en brouillon et archivage avec confirmation.
 - Mise à jour de l'interface à partir de la réponse du serveur.
 
-### Espace apprenant
-
-- Chargement des inscriptions du compte connecté.
-- Affichage des cours associés.
-- États avant chargement, chargement, erreur et liste vide.
-- Aucun choix d'identifiant d'un autre apprenant.
-
-## Contrat API utilisé
+## Authentification et administration
 
 Toutes les routes protégées reçoivent :
 
@@ -223,7 +173,7 @@ Le mot de passe est effacé après une tentative d'envoi.
 
 ## Sécurité
 
-ProtectedView limite le rendu selon le rôle fourni par le serveur.
+ProtectedRoute limite le rendu selon le rôle fourni par le serveur.
 Les middlewares backend authenticate et authorize protègent les routes.
 
 Masquer un bouton ne constitue pas une preuve de protection backend :
@@ -236,49 +186,3 @@ Le middleware authenticate renforcé vérifie l'existence,
 le statut et le rôle actuel du compte en base à chaque requête protégée.
 Un compte suspendu reçoit 403, même avec un JWT non expiré.
 Après réactivation, ce JWT peut fonctionner jusqu'à son expiration.
-
-## Composants et flux des données
-
-| Composant | Responsabilité et props principales |
-|---|---|
-| App | Session, vue active, login, logout et expiration |
-| LoginForm | Formulaire de connexion ; onLogin |
-| AppShell | En-tête ; user, onLogout, children |
-| ProtectedView | Protection du rendu ; session, allowedRoles, children |
-| AdminLayout | Navigation ; currentView, onNavigate, token, onSessionExpired |
-| LearnerLayout | Inscriptions ; token, onSessionExpired |
-| UserManagement | Liste, filtres, sélection et mutations ; token, onSessionExpired |
-| UserList | Présentation ; users, selectedId, onSelectUser |
-| UserForm | Saisie ; initialData, onSubmit, onCancel |
-| CourseManagement | Catalogue administrateur et mutations ; token, onSessionExpired |
-| CourseForm | Saisie ; initialData, trainers, onSubmit, onCancel |
-| CourseCatalog | Ancien catalogue des cours publiés, conservé dans le projet |
-| CourseCard / CourseDetails | Présentation et sélection du catalogue publié |
-
-Les données descendent par props.
-Les actions remontent par callbacks.
-Les listes filtrées et compteurs sont calculés pendant le rendu.
-Les mises à jour des listes React utilisent de nouvelles références.
-
-## Vérifications et limites
-
-Voir TESTS.md pour les scénarios et leurs résultats.
-
-- L'espace trainer est hors périmètre de cette interface.
-- La gestion des modules, quiz et ressources n'est pas intégrée.
-- Les routes Admin ont été ajoutées au backend pour répondre au brief ;
-  les anciennes routes Trainer sont conservées.
-- Le catalogue public ne constitue pas un endpoint administratif.
-- Les captures finales de l'interface ne remplacent pas des maquettes
-  de conception si celles-ci sont demandées séparément.
-
-## Captures
-
-Ajouter dans docs/screenshots/ :
-
-- admin-desktop.png
-- admin-mobile.png
-- learner-mobile.png
-- forbidden-403.png
-
-Ne jamais inclure de token ou de mot de passe dans les captures.

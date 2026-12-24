@@ -1,15 +1,44 @@
-# Plan de tests manuels
+# Recette du Brief 2
 
-Environnement : React/Vite, API Express locale, MongoDB Docker.
+Vérifications du 24 décembre 2026 sur Edge, avec Vite, l’API Express locale et une base MongoDB temporaire distincte des données de démonstration. Les comptes, les cours et les fichiers des essais ont été créés dans cet environnement puis nettoyés.
 
-« Validé » correspond aux scénarios déjà exécutés et confirmés.
-Les autres scénarios doivent être exécutés avant livraison.
+| Scénario | Manipulation | Résultat observé |
+| --- | --- | --- |
+| Studio formateur | Créer un cours, modifier son titre, ajouter les modules 2 puis 1, publier et filtrer | Modules affichés dans l’ordre 1 puis 2. Cours visible dans le filtre publié. |
+| Ressources | Ajouter deux articles et téléverser un PNG puis, dans un second essai, un PDF | PDF accepté avec HTTP 201. PNG et PDF téléchargés avec des octets identiques aux originaux. |
+| Catalogue | Combiner mot-clé, catégorie, niveau et tri par popularité, ouvrir la fiche, actualiser | Fiche publique retrouvée avec prérequis et titres. Texte privé absent de la page. |
+| URL incorrecte | Ouvrir /courses/id-inexistant | HTTP 400 traité et message lisible. |
+| Inscription | Depuis la fiche publique, se connecter et s’inscrire, puis soumettre une seconde demande | Retour à la fiche, lecteur accessible et doublon refusé avec HTTP 409. |
+| Verrouillage | Avant la fin du chapitre 1, ouvrir l’URL du chapitre 2 et demander ses ressources ou sa validation | Élément désactivé, message de verrouillage sur l’URL, refus HTTP 403 des deux appels directs. |
+| Progression | Valider les deux ressources du chapitre 1 puis terminer ce chapitre | Accès au chapitre 2, contenu visible après F5. |
+| Fin de cours | Terminer le dernier article et le chapitre 2, ouvrir le tableau de bord puis actualiser | 100 % affiché après F5. Relecture possible depuis le tableau de bord. |
+| Petit écran | Ouvrir le lecteur à 375 px | Aucune barre de défilement horizontale sur la page testée. |
+| Contrôle par rôle | Ouvrir /trainer/courses avec un compte learner | Page 403, puis déconnexion et reconnexion possibles. |
+| Suivi | Revenir avec le compte trainer après validation | Le tableau des inscrits affiche 100 %. |
+| Admin | Se connecter comme admin et accéder à /admin/users | Profil administrateur chargé. |
+
+Les trois suites ciblées du backend (progress, enrollment et role) ont réussi les 29 tests. Pour les relancer, configurer MONGO_TEST_URI sur une instance de test dédiée et exécuter dans le backend :
+
+```sh
+npm test -- --runTestsByPath tests/progress.test.js tests/enrollment.test.js tests/role.test.js
+```
+
+Vérifications du frontend :
+
+```sh
+npm run lint
+npm run build
+```
+
+## Historique des tests du socle initial
+
+Les mentions « À vérifier » ci-dessous concernent la recette historique du socle initial.
 
 | Scénario | Résultat attendu | État |
 |---|---|---|
 | Login Admin | Espace Admin et profil serveur | Validé |
 | Login Learner | Espace Learner sans menu Admin | Validé |
-| Login Trainer | Message indiquant l'absence de cet espace | Validé |
+| Login Trainer | Accès au studio | Validé |
 | Mauvais mot de passe | 401, aucune session créée | À vérifier |
 | Déconnexion | Retour au login | Validé |
 | Token expiré | 401, retour au login avec message | Validé |
@@ -39,7 +68,7 @@ Les autres scénarios doivent être exécutés avant livraison.
 | Affichage à 375 px | Aucun débordement horizontal | À vérifier |
 | Navigation clavier | Focus visible et contrôles accessibles | À vérifier |
 | AppShell après extraction | Login, espaces et logout fonctionnent | À vérifier |
-| npm run build après les derniers changements | Compilation réussie | À vérifier |
+| npm run build après les derniers changements | Compilation réussie | Validé |
 
 ## Preuves
 

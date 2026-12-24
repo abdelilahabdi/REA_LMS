@@ -1,0 +1,9 @@
+Issue Type,Summary,Description,Status
+Story,US01 - Explorer le catalogue,"En tant que visiteur je filtre et trie les cours. La fiche accessible par URL affiche les prérequis et le programme public et résiste à F5.",Done
+Story,US02 - Conserver la session,"Après F5 le profil est vérifié et la page protégée reste ouverte avec une session valide. Un 401 efface le token.",Done
+Story,US03 - S’inscrire,"Après inscription le cours apparaît dans Mes cours. Une deuxième inscription est refusée avec HTTP 409.",Done
+Story,US04 - Suivre un cours,"Un module verrouillé reste inaccessible par URL et via l’API. La validation des ressources puis du module met à jour le pourcentage et ouvre la suite.",Done
+Story,US05 - Gérer ses cours,"Le formateur crée et modifie ses cours puis ordonne les modules. La liste est filtrable par statut.",Done
+Story,US06 - Publier des ressources,"Le formateur peut ajouter un article ou une URL et envoyer un PDF ou une image. Un inscrit autorisé peut récupérer le fichier.",Done
+Story,US07 - Suivre les inscrits,"Le formateur retrouve sur ses cours les noms des inscrits avec la date et le pourcentage de progression.",Done
+Story,US08 - Contrôler les accès,"Un visiteur passe par la connexion. Un apprenant qui tente d’ouvrir le studio obtient la page 403.",Done
