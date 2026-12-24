@@ -4,6 +4,7 @@ function CourseForm(props) {
   const course = props.initialData;
 
   const [values, setValues] = useState({
+    prerequisites: course?.prerequisites || "",
     title: course ? course.title : "",
     description: course ? course.description : "",
     category: course ? course.category : "",
@@ -58,11 +59,11 @@ function CourseForm(props) {
       nextErrors.estimatedDuration = "La durée doit être au moins 1.";
     }
 
-    const trainerExists = props.trainers.some(function (trainer) {
+    const trainerExists = props.trainers?.some(function (trainer) {
       return trainer._id === values.trainer;
     });
 
-    if (!trainerExists) {
+    if (props.trainers && !trainerExists) {
       nextErrors.trainer = "Choisissez un formateur actif.";
     }
 
@@ -88,7 +89,7 @@ function CourseForm(props) {
       category: values.category.trim(),
       level: values.level,
       estimatedDuration: duration,
-      trainer: values.trainer,
+      ...(props.trainers ? { trainer: values.trainer } : { prerequisites: values.prerequisites.trim() }),
       objectives: objectives,
     };
 
@@ -169,27 +170,37 @@ function CourseForm(props) {
           <p role="alert">{errors.estimatedDuration}</p>
         )}
 
-        <label htmlFor="course-trainer">Formateur</label>
-        <select
-          id="course-trainer"
-          name="trainer"
-          value={values.trainer}
-          onChange={handleChange}
-          required
-        >
-          <option value="">Choisir un formateur actif</option>
-          {props.trainers.map(function (trainer) {
-            return (
-              <option key={trainer._id} value={trainer._id}>
-                {trainer.name} — {trainer.email}
-              </option>
-            );
-          })}
-        </select>
-        {errors.trainer && <p role="alert">{errors.trainer}</p>}
+        {!props.trainers && (
+          <label>Prérequis
+            <textarea name="prerequisites" value={values.prerequisites} onChange={handleChange} />
+          </label>
+        )}
 
-        {props.trainers.length === 0 && (
-          <p>Aucun formateur actif disponible.</p>
+        {props.trainers && (
+          <div>
+            <label htmlFor="course-trainer">Formateur</label>
+            <select
+              id="course-trainer"
+              name="trainer"
+              value={values.trainer}
+              onChange={handleChange}
+              required
+            >
+              <option value="">Choisir un formateur actif</option>
+              {props.trainers.map(function (trainer) {
+                return (
+                  <option key={trainer._id} value={trainer._id}>
+                    {trainer.name} — {trainer.email}
+                  </option>
+                );
+              })}
+            </select>
+            {errors.trainer && <p role="alert">{errors.trainer}</p>}
+
+            {props.trainers.length === 0 && (
+              <p>Aucun formateur actif disponible.</p>
+            )}
+          </div>
         )}
 
         <label htmlFor="course-objectives">
