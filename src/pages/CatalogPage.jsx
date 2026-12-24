@@ -76,6 +76,7 @@ function CatalogFilters({ category, level, keyword, sortBy, onSearch }) {
           onChange={handleChange}
         >
           <option value="createdAt">Création la plus récente</option>
+          <option value="popularity">Popularité</option>
           <option value="publishedAt">Publication la plus récente</option>
         </select>
       </div>

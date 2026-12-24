@@ -70,6 +70,8 @@ function CourseDetails({ courseId }) {
       <h1>{course.title}</h1>
 
       <p>{course.description}</p>
+      <p>Formateur : {course.trainer?.name || "Non renseigné"}</p>
+      <p>Prérequis : {course.prerequisites || "Aucun prérequis indiqué"}</p>
       <p>Catégorie : {course.category}</p>
       <p>Niveau : {levelLabels[course.level] || course.level}</p>
       <p>Durée estimée : {course.estimatedDuration}</p>
@@ -87,7 +89,21 @@ function CourseDetails({ courseId }) {
           </section>
         )}
 
-        <CourseEnrollment courseId={course._id} />
+      <section>
+        <h2>Programme</h2>
+        {!course.modules?.length && <p>Aucun module publié.</p>}
+        <ol>
+          {course.modules?.map(item => (
+            <li key={item._id}>
+              <strong>{item.title}</strong>
+              <ul>
+                {item.resources.map(resource => <li key={resource._id}>{resource.title}</li>)}
+              </ul>
+            </li>
+          ))}
+        </ol>
+      </section>
+      <CourseEnrollment courseId={course._id} />
     </article>
   );
 }
