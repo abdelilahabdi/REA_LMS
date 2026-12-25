@@ -1,3 +1,11 @@
+# Tests du Brief 3
+
+Exécuter `npm test` pour les tests Vitest et React Testing Library avec MSW. Les handlers de `src/test` simulent les réponses HTTP. Chaque test crée sa session et son cache. Pour générer le rapport HTML, exécuter `npm run test:coverage` puis ouvrir `coverage/index.html`.
+
+Pour montrer le rollback en soutenance, lancer `npm test -- src/test/learner.test.jsx -t optimiste`. Le test retarde la réponse, vérifie la progression immédiate et le verrouillage, simule un 403 et vérifie la restauration avant le rechargement.
+
+La recette Edge avec API locale et base temporaire a vérifié la publication, l’inscription, le téléchargement du fichier original, la progression à 100 % après F5, le suivi formateur et le contrôle des rôles.
+
 # Recette du Brief 2
 
 Vérifications du 24 décembre 2026 sur Edge, avec Vite, l’API Express locale et une base MongoDB temporaire distincte des données de démonstration. Les comptes, les cours et les fichiers des essais ont été créés dans cet environnement puis nettoyés.

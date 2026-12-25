@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
+import CourseLink from "../components/CourseLink";
 import useCourseData from "../hooks/useCourseData";
 
 function CatalogFilters({ category, level, keyword, sortBy, onSearch }) {
@@ -184,9 +185,7 @@ function CatalogPage() {
                 <p>
                   Niveau : {levelLabels[course.level] || course.level}
                 </p>
-                <Link to={"/courses/" + course._id}>
-                   Voir les détails
-                </Link>
+                <CourseLink courseId={course._id}>Voir les détails</CourseLink>
               </article>
             );
           })}
@@ -196,4 +195,4 @@ function CatalogPage() {
   );
 }
 
-export default CatalogPage; 
+export default CatalogPage;

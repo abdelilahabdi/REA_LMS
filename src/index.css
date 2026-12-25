@@ -434,3 +434,21 @@ th, td {
     overflow-wrap: anywhere;
   }
 }
+
+.notification {
+  position: fixed;
+  z-index: 10;
+  bottom: 16px;
+  right: 16px;
+  max-width: calc(100% - 32px);
+  padding: 10px 10px 10px 18px;
+  background: #114e46;
+  color: white;
+  border-radius: 10px;
+  box-shadow: 0 4px 18px #142c4430;
+}
+
+.notification button {
+  margin-left: 16px;
+  padding: 2px 10px;
+}

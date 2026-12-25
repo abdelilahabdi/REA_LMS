@@ -1,26 +1,16 @@
-const base = (import.meta.env.VITE_API_URL || "/api").replace(/\/$/, "");
+import httpClient from "./httpClient";
 
 export async function request(path, { token, signal, method = "GET", body, file } = {}) {
-  const headers = {};
-  if (token) headers.Authorization = "Bearer " + token;
-  if (body !== undefined && !(body instanceof FormData)) {
-    headers["Content-Type"] = "application/json";
-    body = JSON.stringify(body);
-  }
-
-  const timeout = AbortSignal.timeout(30000);
-  const response = await fetch(base + path, {
-    method, body, headers,
-    signal: signal ? AbortSignal.any([timeout, signal]) : timeout,
+  const { data } = await httpClient.request({
+    url: path,
+    method,
+    authToken: token,
+    signal,
+    data: body,
+    responseType: file ? "blob" : "json",
   });
-  if (file && response.ok) return response.blob();
-  const result = await response.json().catch(() => null);
-  if (!response.ok) {
-    const message = result?.errors?.[0]?.message || result?.message || "Requête refusée.";
-    throw Object.assign(new Error(message), { status: response.status });
-  }
-  if (!result) throw new Error("Réponse du serveur invalide.");
-  return result;
+  if (!data) throw new Error("Réponse du serveur invalide.");
+  return data;
 }
 
 export async function loginUser(email, password) {
@@ -63,12 +53,12 @@ export async function enrollInCourse(token, courseId, signal) {
   return result.enrollment;
 }
 
-export async function getUsers(token) {
-  return list((await request("/users", { token })).data);
+export async function getUsers(token, signal) {
+  return list((await request("/users", { token, signal })).data);
 }
 
-export async function getAdminCourses(token) {
-  return list((await request("/admin/courses", { token })).data);
+export async function getAdminCourses(token, signal) {
+  return list((await request("/admin/courses", { token, signal })).data);
 }
 
 async function save(path, token, id, body) {

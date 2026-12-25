@@ -1,64 +1,9 @@
-import { useEffect, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { Link, useParams } from "react-router-dom";
-import { getCourseById } from "../services/api";
+import { detailQuery } from "../services/queries";
 import CourseEnrollment from "../components/CourseEnrollment";
 
-function CourseDetails({ courseId }) {
-  const [course, setCourse] = useState(null);
-  const [error, setError] = useState("");
-  const [isLoading, setIsLoading] = useState(true);
-
-  useEffect(function () {
-    const controller = new AbortController();
-
-    async function loadCourse() {
-      try {
-        const loadedCourse = await getCourseById(
-          courseId,
-          controller.signal
-        );
-
-        if (controller.signal.aborted) {
-          return;
-        }
-
-        setCourse(loadedCourse);
-      } catch (error) {
-        if (controller.signal.aborted) {
-          return;
-        }
-
-        if (error.status === 404 || error.status === 400) {
-          setError("Cours introuvable ou identifiant invalide.");
-        } else {
-          setError(error.message || "Impossible de charger le cours.");
-        }
-      } finally {
-        if (!controller.signal.aborted) {
-          setIsLoading(false);
-        }
-      }
-    }
-
-    loadCourse();
-
-    return function () {
-      controller.abort();
-    };
-  }, [courseId]);
-
-  if (isLoading) {
-    return <p role="status">Chargement du cours...</p>;
-  }
-
-  if (error !== "") {
-    return <p role="alert">{error}</p>;
-  }
-
-  if (course === null) {
-    return <p>Cours introuvable.</p>;
-  }
-
+function CourseDetails({ course }) {
   const levelLabels = {
     beginner: "Débutant",
     intermediate: "Intermédiaire",
@@ -108,30 +53,17 @@ function CourseDetails({ courseId }) {
   );
 }
 
-function CourseDetailPage() {
- const { courseId } = useParams();
-  const [attempt, setAttempt] = useState(0);
-
-  function handleReload() {
-    setAttempt(function (currentAttempt) {
-      return currentAttempt + 1;
-    });
-  }
-
+export default function CourseDetailPage() {
+  const { courseId } = useParams();
+  const { data, isPending, error, refetch, isFetching } = useQuery(detailQuery(courseId));
   return (
     <main>
       <Link to="/courses">Retour au catalogue</Link>
-
-      <CourseDetails
-       key={courseId + "-" + attempt}
-       courseId={courseId}
-       />
-
-      <button type="button" onClick={handleReload}>
-        Recharger les détails
-      </button>
+      {isPending && <p role="status">Chargement du cours...</p>}
+      {error && <p role="alert">{[400, 404].includes(error.status)
+        ? "Cours introuvable ou identifiant invalide." : error.message}</p>}
+      {data && !error && <CourseDetails course={data} />}
+      <button type="button" disabled={isFetching} onClick={() => refetch()}>Recharger les détails</button>
     </main>
   );
 }
-
-export default CourseDetailPage;

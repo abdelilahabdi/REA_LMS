@@ -1,6 +1,9 @@
 import { Link } from "react-router-dom";
 import useAction from "../../hooks/useAction";
-import useFetch from "../../hooks/useFetch";
+import { useQuery } from "@tanstack/react-query";
+import { useSelector } from "react-redux";
+import { resourcesQuery } from "../../services/queries";
+import useProgress from "../../hooks/useProgress";
 import LoadState from "../LoadState";
 
 function Resource({ resource, path }) {
@@ -33,10 +36,11 @@ function Resource({ resource, path }) {
   );
 }
 
-export default function ModuleContent({ item, refresh, next }) {
+export default function ModuleContent({ item, courseId, next }) {
   const path = "/modules/" + item._id + "/resources";
-  const resources = useFetch(path);
-  const action = useAction();
+  const auth = useSelector(state => state.auth);
+  const resources = useQuery(resourcesQuery(auth, item._id));
+  const action = useProgress(courseId, item._id);
   const completed = item.state === "completed";
   const consulted = new Set(item.resources.filter(entry => entry.consulted).map(entry => entry._id));
 
@@ -44,7 +48,7 @@ export default function ModuleContent({ item, refresh, next }) {
     <section>
       <h3>{item.title}</h3>
       <p>{item.description}</p>
-      {!resources.data ? <LoadState {...resources} /> : (
+      {!resources.data || resources.error ? <LoadState {...resources} /> : (
         <>
           {resources.data.map(resource => (
             <article className="resource" key={resource._id}>
@@ -52,7 +56,7 @@ export default function ModuleContent({ item, refresh, next }) {
               <Resource resource={resource} path={path} />
               {consulted.has(resource._id) ? <p>✓ Ressource terminée</p> : (
                 <button disabled={action.saving}
-                  onClick={() => action.run("/modules/" + resource._id + "/consult", {}, refresh)}>
+                  onClick={() => action.validate(resource._id)}>
                   Marquer comme terminé
                 </button>
               )}
@@ -63,11 +67,12 @@ export default function ModuleContent({ item, refresh, next }) {
               <p role="status">Formation terminée.</p>
           ) : (
             <button disabled={action.saving || resources.data.some(resource => !consulted.has(resource._id))}
-              onClick={() => action.run("/modules/" + item._id + "/complete", {}, refresh)}>
+              onClick={() => action.validate()}>
               Terminer le module
             </button>
           )}
-          {action.error && <p role="alert">{action.error}</p>}
+          {action.saving && <p role="status">Synchronisation en cours…</p>}
+          {action.error && <p role="alert">{action.error.message}</p>}
         </>
       )}
     </section>

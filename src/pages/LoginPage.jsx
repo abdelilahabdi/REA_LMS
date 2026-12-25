@@ -10,6 +10,7 @@ function LoginPage() {
     const requestedPage = location.state?.from;
 
     if (
+      (!location.state?.allowedRoles || location.state.allowedRoles.includes(user.role)) &&
       typeof requestedPage === "string" &&
       requestedPage.startsWith("/") &&
       !requestedPage.startsWith("//") &&

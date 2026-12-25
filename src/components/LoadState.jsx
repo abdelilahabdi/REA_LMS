@@ -1,9 +1,9 @@
-export default function LoadState({ error, reload }) {
+export default function LoadState({ error, refetch }) {
   if (!error) return <p role="status">Chargement…</p>;
   return (
     <div>
       <p role="alert">{error.message}</p>
-      <button onClick={reload}>Réessayer</button>
+      <button onClick={() => refetch()}>Réessayer</button>
     </div>
   );
 }

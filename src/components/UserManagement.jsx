@@ -1,57 +1,30 @@
 import { useState } from "react";
-import { getUsers , saveUser } from "../services/api";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useDispatch, useSelector } from "react-redux";
+import { saveUser } from "../services/api";
+import { keys, refreshQueries, usersQuery } from "../services/queries";
+import { showNotification } from "../store/uiSlice";
 import UserList from "./UserList";
 import UserForm from "./UserForm";
-function UserManagement(props) {
-  const [users, setUsers] = useState([]);
+
+function UserManagement() {
+  const auth = useSelector(state => state.auth);
+  const client = useQueryClient();
+  const dispatch = useDispatch();
+  const query = useQuery(usersQuery(auth));
+  const users = query.data || [];
+  const isLoading = query.isFetching;
+  const hasLoaded = query.isSuccess;
+  const error = query.error?.message || "";
   const [roleFilter, setRoleFilter] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
   const [selectedId, setSelectedId] = useState(null);
-
-  const [isLoading, setIsLoading] = useState(false);
-  const [hasLoaded, setHasLoaded] = useState(false);
-  const [error, setError] = useState("");
-
-
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingUser, setEditingUser] = useState(null);
-  const [success, setSuccess] = useState("");
-
-  async function handleLoadUsers() {
-    if (isLoading || isFormOpen) {
-      return;
-    }
-
-    setIsLoading(true);
-    setError("");
-    setSuccess("");
-    setIsFormOpen(false);
-    setEditingUser(null);
-    setHasLoaded(false);
-    setUsers([]);
-    setSelectedId(null);
-
-    try {
-      const loadedUsers = await getUsers(props.token);
-
-      setUsers(loadedUsers);
-      setRoleFilter("");
-      setStatusFilter("");
-      setHasLoaded(true);
-    } catch (error) {
-      if (error.status === 401) {
-        props.onSessionExpired();
-      } else if (error.status === 403) {
-        setError("Accès refusé.");
-      } else if (error instanceof TypeError) {
-        setError("Connexion au serveur impossible.");
-      } else {
-        setError(error.message);
-      }
-    } finally {
-      setIsLoading(false);
-    }
-  }
+  const save = useMutation({
+    mutationFn: values => saveUser(auth.token, editingUser?._id, values),
+    onSuccess: () => refreshQueries(client, keys.users(auth.user.id)),
+  });
 
   function handleRoleChange(event) {
     setRoleFilter(event.target.value);
@@ -63,66 +36,32 @@ function UserManagement(props) {
     setSelectedId(null);
   }
 
-  function handleSelectUser(id) {
-    setSelectedId(id);
-  }
-
-  function handleCloseDetails() {
-    setSelectedId(null);
-  }
-
   function handleCreateUser() {
-  setEditingUser(null);
-  setSuccess("");
-  setIsFormOpen(true);
-}
+    setEditingUser(null);
+    setIsFormOpen(true);
+  }
 
-function handleEditUser() {
-  setEditingUser(selectedUser);
-  setSuccess("");
-  setIsFormOpen(true);
-}
+  function handleEditUser() {
+    setEditingUser(selectedUser);
+    setIsFormOpen(true);
+  }
 
-function handleCancelForm() {
-  setIsFormOpen(false);
-  setEditingUser(null);
-}
-
-async function handleSaveUser(values) {
-  setSuccess("");
-
-  try {
-    const userId = editingUser ? editingUser._id : null;
-    const savedUser = await saveUser(props.token, userId, values);
-
-    setUsers(function (currentUsers) {
-      if (!userId) {
-        return [savedUser, ...currentUsers];
-      }
-
-      return currentUsers.map(function (user) {
-        if (user._id === savedUser._id) {
-          return savedUser;
-        }
-
-        return user;
-      });
-    });
-
-    setRoleFilter("");
-    setStatusFilter("");
-    setSelectedId(savedUser._id);
+  function handleCancelForm() {
     setIsFormOpen(false);
     setEditingUser(null);
-    setSuccess(userId ? "Apprenant modifié." : "Apprenant créé.");
-  } catch (error) {
-    if (error.status === 401) {
-      props.onSessionExpired();
-    }
-
-    throw error;
   }
-}
+
+  function handleSaveUser(values) {
+    return save.mutateAsync(values, {
+      onSuccess: savedUser => {
+        setRoleFilter("");
+        setStatusFilter("");
+        setSelectedId(savedUser._id);
+        dispatch(showNotification(editingUser ? "Apprenant modifié." : "Apprenant créé."));
+        handleCancelForm();
+      },
+    });
+  }
 
   const filteredUsers = users.filter(function (user) {
     const matchesRole =
@@ -141,30 +80,20 @@ async function handleSaveUser(values) {
   return (
     <section>
       <h3>Gestion des utilisateurs</h3>
-       
-
-       {success && <p role="status">{success}</p>}
-
-{hasLoaded && !isFormOpen && (
-  <button type="button" onClick={handleCreateUser}>
-    Ajouter un apprenant
-  </button>
-)}
-
-             {isFormOpen && (
-             <UserForm
-    key={editingUser ? editingUser._id : "new"}
-    initialData={editingUser}
-    onSubmit={handleSaveUser}
-    onCancel={handleCancelForm}
-                />
-     )}
-
-
-
+      {hasLoaded && !isFormOpen && (
+        <button type="button" onClick={handleCreateUser}>Ajouter un apprenant</button>
+      )}
+      {isFormOpen && (
+        <UserForm
+          key={editingUser?._id || "new"}
+          initialData={editingUser}
+          onSubmit={handleSaveUser}
+          onCancel={handleCancelForm}
+        />
+      )}
       <button
         type="button"
-        onClick={handleLoadUsers}
+        onClick={() => query.refetch()}
         disabled={isLoading || isFormOpen}
       >
         {isLoading ? "Chargement..." : "Charger les utilisateurs"}
@@ -178,9 +107,6 @@ async function handleSaveUser(values) {
         <p role="alert">{error}</p>
       )}
 
-      {!hasLoaded && !isLoading && error === "" && (
-        <p>Cliquez sur le bouton pour charger les utilisateurs.</p>
-      )}
 
       {hasLoaded && (
         <div>
@@ -229,7 +155,7 @@ async function handleSaveUser(values) {
             <UserList
               users={filteredUsers}
               selectedId={selectedId}
-              onSelectUser={handleSelectUser}
+              onSelectUser={setSelectedId}
             />
 
             {selectedUser && (
@@ -247,7 +173,7 @@ async function handleSaveUser(values) {
 )} 
 
 
-                <button type="button" onClick={handleCloseDetails}>
+                <button type="button" onClick={() => setSelectedId(null)}>
                   Fermer
                 </button>
               </aside>

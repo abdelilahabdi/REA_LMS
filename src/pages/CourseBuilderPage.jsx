@@ -1,12 +1,14 @@
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import useFetch from "../hooks/useFetch";
-import useAction from "../hooks/useAction";
+import { useQuery } from "@tanstack/react-query";
+import { useSelector } from "react-redux";
+import { builderQuery } from "../services/queries";
+import useStudio from "../hooks/useStudio";
 import LoadState from "../components/LoadState";
 import ResourceUploaderForm from "../components/trainer/ResourceUploaderForm";
 
-function ModuleForm({ course, modules, item, saved }) {
-  const action = useAction();
+function ModuleForm({ course, modules, item }) {
+  const action = useStudio(course._id);
   const [values, setValues] = useState({
     title: item?.title || "",
     description: item?.description || "",
@@ -27,7 +29,7 @@ function ModuleForm({ course, modules, item, saved }) {
       estimatedDuration: Number(values.estimatedDuration),
     };
     const path = item ? "/courses/modules/" + item._id : "/courses/" + course._id + "/modules";
-    action.run(path, { method: item ? "PUT" : "POST", body }, () => saved("Module enregistré."));
+    action.run(path, { method: item ? "PUT" : "POST", body }, () => action.saved("Module enregistré."));
   }
 
   const taken = modules.some(entry => entry._id !== item?._id && entry.order === Number(values.order));
@@ -60,19 +62,13 @@ function ModuleForm({ course, modules, item, saved }) {
 
 export default function CourseBuilderPage() {
   const { courseId } = useParams();
-  const program = useFetch("/courses/" + encodeURIComponent(courseId) + "/builder");
-  const [message, setMessage] = useState("");
-
-  function saved(text) {
-    setMessage(text);
-    program.reload();
-  }
+  const auth = useSelector(state => state.auth);
+  const program = useQuery(builderQuery(auth, courseId));
 
   return (
     <section>
       <Link to="/trainer/courses">Mes cours créés</Link>
-      {message && <p role="status">{message}</p>}
-      {!program.data ? <LoadState {...program} /> : (
+      {!program.data || program.error ? <LoadState {...program} /> : (
         <>
           <h2>{program.data.course.title}</h2>
           {program.data.modules.map(item => (
@@ -81,18 +77,18 @@ export default function CourseBuilderPage() {
               <p>{item.status === "published" ? "Publié" : "Brouillon"}</p>
               <details>
                 <summary>Modifier le module ou son ordre</summary>
-                <ModuleForm {...program.data} item={item} saved={saved} />
+                <ModuleForm key={item.updatedAt} {...program.data} item={item} />
               </details>
               <ol>
                 {item.resources.map(resource => <li key={resource._id}>{resource.title}</li>)}
               </ol>
               <details>
                 <summary>Ajouter une ressource</summary>
-                <ResourceUploaderForm item={item} saved={saved} />
+                <ResourceUploaderForm key={item.resources.length} item={item} courseId={courseId} />
               </details>
             </article>
           ))}
-          <ModuleForm {...program.data} saved={saved} />
+          <ModuleForm key={courseId + "-" + program.data.modules.length} {...program.data} />
         </>
       )}
     </section>

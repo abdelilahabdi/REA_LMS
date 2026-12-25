@@ -1,60 +1,14 @@
-import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { getMyEnrollments } from "../services/api";
+import { useSelector } from "react-redux";
+import { useQuery } from "@tanstack/react-query";
+import { enrollmentsQuery } from "../services/queries";
+import { validProgress } from "../utils/progress";
 
-function LearnerLayout({ token, onSessionExpired }) {
-  const [enrollments, setEnrollments] = useState([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState("");
-  const [attempt, setAttempt] = useState(0);
-
-  useEffect(function () {
-    const controller = new AbortController();
-
-    async function loadEnrollments() {
-      try {
-        const result = await getMyEnrollments(
-          token,
-          controller.signal
-        );
-
-        if (!controller.signal.aborted) {
-          setEnrollments(result);
-        }
-      } catch (error) {
-        if (controller.signal.aborted) {
-          return;
-        }
-
-        if (error.status === 401) {
-          onSessionExpired();
-        } else if (error.status === 403) {
-          setError("Accès refusé.");
-        } else {
-          setError(error.message || "Impossible de charger vos cours.");
-        }
-      } finally {
-        if (!controller.signal.aborted) {
-          setIsLoading(false);
-        }
-      }
-    }
-
-    loadEnrollments();
-
-    return function () {
-      controller.abort();
-    };
-  }, [token, onSessionExpired, attempt]);
-
-  function handleRetry() {
-    setError("");
-    setIsLoading(true);
-
-    setAttempt(function (previousAttempt) {
-      return previousAttempt + 1;
-    });
-  }
+function LearnerLayout() {
+  const auth = useSelector(state => state.auth);
+  const query = useQuery(enrollmentsQuery(auth));
+  const { data: enrollments, isPending: isLoading } = query;
+  const error = query.error?.message || "";
 
   return (
     <section>
@@ -70,7 +24,7 @@ function LearnerLayout({ token, onSessionExpired }) {
       {error !== "" && (
         <div>
           <p role="alert">{error}</p>
-          <button type="button" onClick={handleRetry}>
+          <button type="button" onClick={() => query.refetch()}>
             Réessayer
           </button>
         </div>
@@ -94,8 +48,7 @@ function LearnerLayout({ token, onSessionExpired }) {
             }
 
             const progress = enrollment.progress;
-            const hasProgress =
-              Number.isFinite(progress) && progress >= 0 && progress <= 100;
+            const hasProgress = validProgress(progress);
 
             return (
               <article key={enrollment._id}>

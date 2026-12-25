@@ -1,4 +1,4 @@
-# EduLearn LMS · Sprint 3, Brief 2
+# EduLearn LMS · Sprint 3, Brief 3
 
 Application React 19, Vite et React Router 6. Le catalogue est public. Chaque compte retrouve son espace après connexion.
 
@@ -44,10 +44,11 @@ Ouvrir http://localhost:5173. Vite relaie `/api` vers le serveur local. Pour un 
 
 ## État et requêtes
 
-- `AuthProvider` expose via `AuthContext` et `useAuth` le profil, le token, les états de restauration et les actions de session. Le token reste dans `sessionStorage`. Après F5, le profil est vérifié avant de rendre les routes. Un 401 de session entraîne la suppression du token.
-- `src/services/api.js` utilise `fetch`. Les appels authentifiés envoient `Authorization: Bearer <token>`. Le navigateur produit l’en-tête multipart et sa frontière pour `FormData`.
-- `useCourseData` suit les filtres de l’URL. `useFetch` charge les vues du lecteur et du studio. Les effets annulent les requêtes obsolètes avec `AbortController`. `useAction` bloque les envois concurrents du même formulaire et permet de recharger la vue après confirmation.
-- Le serveur fournit les états `accessible`, `in_progress`, `completed`, `locked`. Après chaque consultation ou fin de module, le lecteur recharge le programme et le pourcentage. Le calcul utilise les ressources consultées et modules terminés rapportés au total publié.
+Redux Toolkit gère la session et les notifications. Le token persiste dans sessionStorage et le profil est vérifié après F5. Les formulaires gardent leur saisie locale. Redux DevTools permet de suivre les actions de connexion et de déconnexion.
+
+Axios centralise les appels HTTP, le token et les erreurs. TanStack Query partage les lectures, précharge les fiches et synchronise les mutations. Chaque compte dispose de son propre cache. Les données restent fraîches 30 secondes. Une query inactive est conservée cinq minutes. La consultation d’une ressource met à jour la progression immédiatement. Un refus restaure la valeur précédente et le serveur décide de l’ouverture du module suivant.
+
+Voir [l’audit](docs/brief-3-audit.md) et [les scénarios de vérification](TESTS.md).
 
 ## Contrat pédagogique
 

@@ -1,33 +1,25 @@
-import { useEffect, useRef, useState } from "react";
-import useAuth from "./useAuth";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useSelector, useStore } from "react-redux";
 import { request } from "../services/api";
+import { refreshQueries } from "../services/queries";
 
-export default function useAction() {
-  const { token, expireSession } = useAuth();
-  const pending = useRef(null);
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState("");
+export default function useAction(invalidate = []) {
+  const store = useStore();
+  const session = useSelector(state => state.auth);
+  const client = useQueryClient();
+  const action = useMutation({
+    mutationFn: ({ path, options }) => request(path, { method: "POST", ...options, token: session.token }),
+    onSuccess: (result, { afterSave }) => {
+      if (store.getState().auth !== session) return;
+      afterSave?.(result);
+      return refreshQueries(client, ...invalidate);
+    },
+  });
 
-  useEffect(() => () => pending.current?.abort(), []);
-
-  async function run(path, options, onSuccess) {
-    if (pending.current) return;
-    const controller = new AbortController();
-    pending.current = controller;
-    setSaving(true);
-    setError("");
-    try {
-      const result = await request(path, { method: "POST", ...options, token, signal: controller.signal });
-      if (!controller.signal.aborted) onSuccess(result);
-    } catch (error) {
-      if (controller.signal.aborted) return;
-      if (error.status === 401) expireSession();
-      else setError(error.message);
-    } finally {
-      pending.current = null;
-      if (!controller.signal.aborted) setSaving(false);
-    }
+  function run(path, options, onSuccess) {
+    if (action.isPending) return;
+    action.mutate({ path, options, afterSave: onSuccess });
   }
 
-  return { run, saving, error };
+  return { run, saving: action.isPending, error: action.error?.message, reset: action.reset };
 }

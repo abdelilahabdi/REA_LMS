@@ -1,19 +1,19 @@
 import { useState } from "react";
-import useAction from "../../hooks/useAction";
+import useStudio from "../../hooks/useStudio";
 
-export default function ResourceUploaderForm({ item, saved }) {
+export default function ResourceUploaderForm({ item, courseId }) {
   const [title, setTitle] = useState("");
   const [type, setType] = useState("text");
   const [content, setContent] = useState("");
   const [file, setFile] = useState(null);
   const [order, setOrder] = useState((item.resources.at(-1)?.order || 0) + 1);
-  const action = useAction();
+  const action = useStudio(courseId);
   const tooLarge = file?.size > 5 * 1024 * 1024;
 
   function submit(event) {
     event.preventDefault();
     const path = "/modules/" + item._id + "/resources";
-    const added = () => saved("Ressource ajoutée à " + item.title + ".");
+    const added = () => action.saved("Ressource ajoutée à " + item.title + ".");
     if (type === "file") {
       const body = new FormData();
       body.append("file", file);

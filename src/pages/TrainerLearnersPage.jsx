@@ -1,17 +1,20 @@
 import { Link, useParams } from "react-router-dom";
-import useFetch from "../hooks/useFetch";
+import { useQuery } from "@tanstack/react-query";
+import { useSelector } from "react-redux";
+import { learnersQuery } from "../services/queries";
 import LoadState from "../components/LoadState";
 
 export default function TrainerLearnersPage() {
   const { courseId } = useParams();
-  const learners = useFetch("/trainer/courses/" + encodeURIComponent(courseId) + "/learners");
+  const auth = useSelector(state => state.auth);
+  const learners = useQuery({ ...learnersQuery(auth, courseId), refetchInterval: 60_000 });
   return (
     <section>
       <Link to="/trainer/courses">Mes cours créés</Link>
       <h2>Suivi des apprenants</h2>
-      {!learners.data ? <LoadState {...learners} /> : (
+      {!learners.data || learners.error ? <LoadState {...learners} /> : (
         <>
-          <button onClick={learners.reload}>Actualiser</button>
+          <button disabled={learners.isFetching} onClick={() => learners.refetch()}>Actualiser</button>
           {learners.data.length === 0 ? <p>Aucun apprenant inscrit.</p> : (
             <div className="table-scroll">
               <table>

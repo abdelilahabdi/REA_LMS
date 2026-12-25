@@ -1,43 +1,22 @@
 import { useState } from "react";
 import CourseCard from "./components/CourseCard";
 import CourseDetails from "./components/CourseDetails";
-import { getCourses } from "./services/api";
+import { useQuery } from "@tanstack/react-query";
+import { catalogQuery } from "./services/queries";
 
 function CourseCatalog() {
-  const [courses, setCourses] = useState([]);
+  const query = useQuery({ ...catalogQuery({}), enabled: false });
+  const courses = query.data || [];
+  const isLoading = query.isFetching;
+  const hasLoaded = query.isSuccess;
+  const error = query.error?.message || "";
   const [category, setCategory] = useState("Tous");
   const [selectedId, setSelectedId] = useState(null);
 
-  const [isLoading, setIsLoading] = useState(false);
-  const [hasLoaded, setHasLoaded] = useState(false);
-  const [error, setError] = useState("");
-
-  async function handleLoadCourses() {
-    if (isLoading) {
-      return;
-    }
-
-    setIsLoading(true);
-    setError("");
-    setHasLoaded(false);
-    setCourses([]);
+  function handleLoadCourses() {
     setSelectedId(null);
-
-    try {
-      const loadedCourses = await getCourses();
-
-      setCourses(loadedCourses);
-      setCategory("Tous");
-      setHasLoaded(true);
-    } catch (error) {
-      if (error instanceof TypeError) {
-        setError("Connexion au serveur impossible.");
-      } else {
-        setError(error.message);
-      }
-    } finally {
-      setIsLoading(false);
-    }
+    setCategory("Tous");
+    query.refetch();
   }
 
   function handleCategoryChange(event) {

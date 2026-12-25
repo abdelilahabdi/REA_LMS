@@ -1,28 +1,41 @@
 import { useState } from "react";
-import {
-  getAdminCourses,
-  getUsers,
-  saveCourse,
-  changeCourseStatus,
-} from "../services/api";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useDispatch, useSelector } from "react-redux";
+import { saveCourse, changeCourseStatus } from "../services/api";
+import { keys, refreshQueries, usersQuery, adminCoursesQuery } from "../services/queries";
+import { showNotification } from "../store/uiSlice";
 import CourseForm from "./CourseForm";
 
-function CourseManagement(props) {
-  const [courses, setCourses] = useState([]);
-  const [users, setUsers] = useState([]);
+function CourseManagement() {
+  const auth = useSelector(state => state.auth);
+  const dispatch = useDispatch();
+  const client = useQueryClient();
+  const catalog = useQuery(adminCoursesQuery(auth));
+  const trainersQuery = useQuery(usersQuery(auth));
+  const courses = catalog.data || [];
+  const users = trainersQuery.data || [];
+  const hasLoaded = catalog.isSuccess && trainersQuery.isSuccess;
+  const isLoading = catalog.isFetching || trainersQuery.isFetching;
   const [category, setCategory] = useState("");
   const [status, setStatus] = useState("");
   const [selectedId, setSelectedId] = useState(null);
-
-  const [isLoading, setIsLoading] = useState(false);
-  const [hasLoaded, setHasLoaded] = useState(false);
-  const [isChangingStatus, setIsChangingStatus] = useState(false);
-  const [error, setError] = useState("");
-  const [success, setSuccess] = useState("");
-
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingCourse, setEditingCourse] = useState(null);
 
+  function refresh(course) {
+    return refreshQueries(client, keys.adminCourses(auth.user.id), keys.catalog, keys.detail(course._id));
+  }
+
+  const save = useMutation({
+    mutationFn: values => saveCourse(auth.token, editingCourse?._id, values),
+    onSuccess: refresh,
+  });
+  const publish = useMutation({
+    mutationFn: status => changeCourseStatus(auth.token, selectedId, status),
+    onSuccess: refresh,
+  });
+  const error = catalog.error || trainersQuery.error || publish.error;
+  const isChangingStatus = publish.isPending;
   const isBusy = isLoading || isChangingStatus || isFormOpen;
 
   const trainers = users.filter(function (user) {
@@ -48,65 +61,19 @@ function CourseManagement(props) {
     return course._id === selectedId;
   });
 
-  function getErrorMessage(error) {
-    if (error.status === 401) {
-      props.onSessionExpired();
-      return "Session expirée.";
-    }
-
-    if (error.status === 403) {
-      return "Accès refusé.";
-    }
-
-    if (error instanceof TypeError) {
-      return "Connexion au serveur impossible.";
-    }
-
-    return error.message;
-  }
-
-  async function handleLoad() {
-    if (isBusy) {
-      return;
-    }
-
-    setIsLoading(true);
-    setHasLoaded(false);
-    setError("");
-    setSuccess("");
-    setCourses([]);
-    setUsers([]);
-    setSelectedId(null);
-
-    try {
-      const results = await Promise.all([
-        getAdminCourses(props.token),
-        getUsers(props.token),
-      ]);
-
-      setCourses(results[0]);
-      setUsers(results[1]);
-      setCategory("");
-      setStatus("");
-      setHasLoaded(true);
-    } catch (error) {
-      setError(getErrorMessage(error));
-    } finally {
-      setIsLoading(false);
-    }
+  function handleLoad() {
+    publish.reset();
+    catalog.refetch();
+    trainersQuery.refetch();
   }
 
   function handleCreate() {
     setEditingCourse(null);
-    setError("");
-    setSuccess("");
     setIsFormOpen(true);
   }
 
   function handleEdit() {
     setEditingCourse(selectedCourse);
-    setError("");
-    setSuccess("");
     setIsFormOpen(true);
   }
 
@@ -115,52 +82,19 @@ function CourseManagement(props) {
     setEditingCourse(null);
   }
 
-  function updateCourseInList(savedCourse) {
-    setCourses(function (currentCourses) {
-      return currentCourses.map(function (course) {
-        return course._id === savedCourse._id ? savedCourse : course;
-      });
-    });
-
-    setCategory("");
-    setStatus("");
-    setSelectedId(savedCourse._id);
-  }
-
-  async function handleSave(values) {
-    setSuccess("");
-
-    try {
-      const courseId = editingCourse ? editingCourse._id : null;
-      const savedCourse = await saveCourse(
-        props.token,
-        courseId,
-        values
-      );
-
-      if (courseId) {
-        updateCourseInList(savedCourse);
-      } else {
-        setCourses(function (currentCourses) {
-          return [savedCourse, ...currentCourses];
-        });
-
+  function handleSave(values) {
+    return save.mutateAsync(values, {
+      onSuccess: course => {
         setCategory("");
         setStatus("");
-        setSelectedId(savedCourse._id);
-      }
-
-      setIsFormOpen(false);
-      setEditingCourse(null);
-      setSuccess(courseId ? "Cours modifié." : "Cours créé en brouillon.");
-    } catch (error) {
-      throw new Error(getErrorMessage(error), {
-        cause: error,
-      });
-    }
+        setSelectedId(course._id);
+        dispatch(showNotification(editingCourse ? "Cours modifié." : "Cours créé en brouillon."));
+        handleCancel();
+      },
+    });
   }
 
-  async function handleStatusChange(newStatus) {
+  function handleStatusChange(newStatus) {
     if (!selectedCourse || isBusy) {
       return;
     }
@@ -177,24 +111,13 @@ function CourseManagement(props) {
       return;
     }
 
-    setIsChangingStatus(true);
-    setError("");
-    setSuccess("");
-
-    try {
-      const savedCourse = await changeCourseStatus(
-        props.token,
-        selectedCourse._id,
-        newStatus
-      );
-
-      updateCourseInList(savedCourse);
-      setSuccess("Statut confirmé : " + savedCourse.status);
-    } catch (error) {
-      setError(getErrorMessage(error));
-    } finally {
-      setIsChangingStatus(false);
-    }
+    publish.mutate(newStatus, {
+      onSuccess: course => {
+        setCategory("");
+        setStatus("");
+        dispatch(showNotification("Statut confirmé : " + course.status));
+      },
+    });
   }
 
   return (
@@ -213,12 +136,7 @@ function CourseManagement(props) {
 
       {isLoading && <p role="status">Chargement du catalogue...</p>}
       {isChangingStatus && <p role="status">Modification du statut...</p>}
-      {error && <p role="alert">{error}</p>}
-      {success && <p role="status">{success}</p>}
-
-      {!hasLoaded && !isLoading && !error && (
-        <p>Cliquez sur le bouton pour charger le catalogue.</p>
-      )}
+      {error && <p role="alert">{error.message}</p>}
 
       {isFormOpen && (
         <CourseForm

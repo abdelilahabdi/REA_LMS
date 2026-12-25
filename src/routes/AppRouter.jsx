@@ -6,6 +6,7 @@ import LearnerLayout from "../layouts/LearnerLayout";
 import LoginPage from "../pages/LoginPage";
 import UserManagement from "../components/UserManagement";
 import CourseManagement from "../components/CourseManagement";
+import CourseLink from "../components/CourseLink";
 import useAuth from "../hooks/useAuth";
 import CatalogPage from "../pages/CatalogPage";
 import CourseDetailPage from "../pages/CourseDetailPage";
@@ -40,45 +41,12 @@ function HomePage() {
         {!isLoading && !error && courses.length === 0 && <p>Aucun cours publié.</p>}
         {courses.slice(0, 3).map(course => (
           <article key={course._id} className="catalog-card">
-            <h3><Link to={"/courses/" + course._id}>{course.title}</Link></h3>
+            <h3><CourseLink courseId={course._id}>{course.title}</CourseLink></h3>
             <p>{course.description}</p>
           </article>
         ))}
       </section>
     </main>
-  );
-}
-
-function UsersPage() {
-  const { token, expireSession } = useAuth();
-
-  return (
-    <UserManagement
-      token={token}
-      onSessionExpired={expireSession}
-    />
-  );
-}
-
-function AdminCoursesPage() {
-  const { token, expireSession } = useAuth();
-
-  return (
-    <CourseManagement
-      token={token}
-      onSessionExpired={expireSession}
-    />
-  );
-}
-
-function LearnerDashboardPage() {
-  const { token, expireSession } = useAuth();
-
-  return (
-    <LearnerLayout
-      token={token}
-      onSessionExpired={expireSession}
-    />
   );
 }
 
@@ -115,34 +83,36 @@ function AppRouter() {
        />
 
 
-      <Route element={<ProtectedRoute />}>
+      <Route element={<ProtectedRoute allowedRoles={["admin"]} />}>
         <Route element={<AuthenticatedLayout />}>
-          <Route element={<ProtectedRoute allowedRoles={["admin"]} />}>
-            <Route path="/admin" element={<AdminLayout />}>
-              <Route
-                index
-                element={<p>Choisissez une rubrique dans le menu.</p>}
-              />
-
-              <Route path="users" element={<UsersPage />} />
-              <Route path="courses" element={<AdminCoursesPage />} />
-            </Route>
-          </Route>
-
-          <Route element={<ProtectedRoute allowedRoles={["learner"]} />}>
-            <Route path="/learn/:courseId" element={<CoursePlayerPage />} />
-            <Route path="/learn/:courseId/modules/:moduleId" element={<CoursePlayerPage />} />
+          <Route path="/admin" element={<AdminLayout />}>
             <Route
-              path="/dashboard"
-              element={<LearnerDashboardPage />}
+              index
+              element={<p>Choisissez une rubrique dans le menu.</p>}
             />
-          </Route>
 
-          <Route element={<ProtectedRoute allowedRoles={["trainer"]} />}>
-            <Route path="/trainer/courses" element={<TrainerCoursesPage />} />
-            <Route path="/trainer/courses/:courseId/builder" element={<CourseBuilderPage />} />
-            <Route path="/trainer/courses/:courseId/learners" element={<TrainerLearnersPage />} />
+            <Route path="users" element={<UserManagement />} />
+            <Route path="courses" element={<CourseManagement />} />
           </Route>
+        </Route>
+      </Route>
+
+      <Route element={<ProtectedRoute allowedRoles={["learner"]} />}>
+        <Route element={<AuthenticatedLayout />}>
+          <Route path="/learn/:courseId" element={<CoursePlayerPage />} />
+          <Route path="/learn/:courseId/modules/:moduleId" element={<CoursePlayerPage />} />
+          <Route
+            path="/dashboard"
+            element={<LearnerLayout />}
+          />
+        </Route>
+      </Route>
+
+      <Route element={<ProtectedRoute allowedRoles={["trainer"]} />}>
+        <Route element={<AuthenticatedLayout />}>
+          <Route path="/trainer/courses" element={<TrainerCoursesPage />} />
+          <Route path="/trainer/courses/:courseId/builder" element={<CourseBuilderPage />} />
+          <Route path="/trainer/courses/:courseId/learners" element={<TrainerLearnersPage />} />
         </Route>
       </Route>
 

@@ -1,14 +1,13 @@
-import { useContext } from "react";
-import AuthContext from "../context/AuthContext";
+import { useDispatch, useSelector } from "react-redux";
+import { selectIsAuthenticated, selectUser, sessionClosed } from "../store/authSlice";
 
-function useAuth() {
-  const auth = useContext(AuthContext);
-
-  if (auth === null) {
-    throw new Error("useAuth doit être utilisé dans AuthProvider.");
-  }
-
-  return auth;
+export default function useAuth() {
+  const dispatch = useDispatch();
+  const user = useSelector(selectUser);
+  const isAuthenticated = useSelector(selectIsAuthenticated);
+  const { isLoading, restoreError, sessionMessage } = useSelector(state => state.auth);
+  return {
+    user, isAuthenticated, isLoading, restoreError, sessionMessage,
+    logout: () => dispatch(sessionClosed()),
+  };
 }
-
-export default useAuth;

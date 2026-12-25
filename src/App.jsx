@@ -2,8 +2,11 @@ import { useNavigate } from "react-router-dom";
 import AppRouter from "./routes/AppRouter";
 import useAuth from "./hooks/useAuth";
 
+import Notification from "./components/Notification";
+import SessionQueries from "./components/SessionQueries";
+
 function App() {
-  const { isLoading, restoreError, logout } = useAuth();
+  const { user, isLoading, restoreError, logout } = useAuth();
   const navigate = useNavigate();
 
   function handleRetry() {
@@ -39,7 +42,12 @@ function App() {
     );
   }
 
-  return <AppRouter />;
+  return (
+    <SessionQueries key={user?.id || "guest"}>
+      <Notification />
+      <AppRouter />
+    </SessionQueries>
+  );
 }
 
 export default App;

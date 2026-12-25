@@ -1,13 +1,16 @@
 import { Link, Navigate, useParams } from "react-router-dom";
-import useFetch from "../hooks/useFetch";
+import { useQuery } from "@tanstack/react-query";
+import { useSelector } from "react-redux";
+import { playerQuery } from "../services/queries";
 import LoadState from "../components/LoadState";
 import ModuleSidebar from "../components/player/ModuleSidebar";
 import ModuleContent from "../components/player/ModuleContent";
 
 export default function CoursePlayerPage() {
   const { courseId, moduleId } = useParams();
-  const program = useFetch("/courses/" + encodeURIComponent(courseId) + "/player");
-  if (!program.data) {
+  const auth = useSelector(state => state.auth);
+  const program = useQuery(playerQuery(auth, courseId));
+  if (!program.data || program.error) {
     return (
       <section>
         <Link to="/dashboard">Mes cours</Link>
@@ -40,7 +43,7 @@ export default function CoursePlayerPage() {
                 <Link to={base + resume._id}>Reprendre la formation</Link>
               </section>
             ) : (
-              <ModuleContent key={selected._id} item={selected} refresh={program.reload}
+              <ModuleContent key={selected._id} item={selected} courseId={course._id}
                 next={current && base + current._id} />
             )}
         </div>
